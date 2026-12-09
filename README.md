@@ -8,6 +8,15 @@ Aplicação Windows que transforma um **vídeo mostrando como usar uma funcional
 
 É o "irmão" do [Gerador de Serviços TID](https://github.com/laurocamargo-gif/GeradorServicosTID): mesma lógica, mesmas fontes, mesma IA e o mesmo fluxo de perguntas, versões e "continuar depois". Muda o resultado: em vez de especificação e testes para o desenvolvimento, um manual para quem usa o sistema.
 
+## Foco: o procedimento, para o usuário final
+
+O manual documenta **o procedimento feito no vídeo**, na ordem em que é feito, do menu até o resultado, para quem vai usar o sistema no dia a dia:
+- texto no imperativo ("Clique em Incluir", "Informe o Valor Frete"), dizendo onde clicar, o que informar e o que aparece na tela;
+- em geral uma tela destacada por passo;
+- nada de linguagem de pedido ou de desenvolvimento ("o cliente solicitou", "regra de negócio", "teste"): o que a fonte diz assim é traduzido para o que o usuário encontra no sistema.
+
+As instruções que garantem esse foco ficam em `FOCO_USUARIO`, em `gerador/ia/prompts.py`.
+
 ## Como funciona
 
 | Etapa | O que acontece | Onde roda |

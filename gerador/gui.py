@@ -539,7 +539,7 @@ class PaginaNovo(Pagina):
         super().__init__()
         self.cfg = cfg
         self.cabecalho("Novo manual", "Escolha uma ou mais fontes: vídeo do computador, link de um vídeo, arquivo do chamado "
-                       "ou documento Word/PDF. O programa prepara o manual de uso passo a passo, com as telas destacadas.")
+                       "ou documento Word/PDF. O programa prepara o manual do procedimento, passo a passo e com as telas destacadas, para o usuário final.")
         c, cv = cartao(margem=24)
         seg = QFrame(); seg.setObjectName("segmentos")
         sh = QHBoxLayout(seg); sh.setContentsMargins(3, 3, 3, 3); sh.setSpacing(2)
@@ -633,8 +633,8 @@ class PaginaNovo(Pagina):
 
     DICAS = {
         0: ("Dicas para um bom vídeo",
-            "•  Fale o caminho dos menus enquanto navega e diga o nome do campo ou botão envolvido.\n"
-            "•  Faça a operação completa, do início ao resultado, e comente os cuidados e erros comuns.\n"
+            "•  Faça o procedimento completo, como o usuário faria: do menu até o resultado final.\n"
+            "•  Fale o caminho dos menus e o que informar em cada campo; comente cuidados e erros comuns.\n"
             "•  Grave em boa resolução, com a janela do sistema bem visível."),
         1: ("Dicas para usar um link",
             "•  O link precisa abrir o vídeo sem login.\n"

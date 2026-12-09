@@ -1,21 +1,42 @@
 """Instruções enviadas à IA. Ficam em um só lugar para ajustar o padrão de manual da TID com facilidade."""
 import json
 
-PADRAO_MANUAL = """
-Padrão de manual de uso da TID (o leitor é o USUÁRIO FINAL do cliente, não o programador):
-- "titulo": o que o usuário vai conseguir fazer, curto (ex.: "Geração do CIOT pelo sistema").
-- "introducao": 2 a 4 frases dizendo para que serve a funcionalidade e o que o manual mostra.
+FOCO_USUARIO = """
+FOCO DO MANUAL (regra mais importante):
+- O manual documenta o PROCEDIMENTO mostrado na fonte: as ações que a pessoa faz no sistema, na ordem em
+  que faz, do menu inicial até o resultado. Ele é lido pelo USUÁRIO FINAL, que vai repetir esse procedimento
+  no dia a dia, sem ajuda e sem conhecer o histórico do pedido.
+- Fale com o usuário, no imperativo e na segunda pessoa implícita: "Clique em Incluir", "Informe o Valor Frete",
+  "Confira a mensagem". Descreva o que ele vê na tela e o que deve fazer, não como o sistema foi programado.
+- Siga a ordem real do procedimento: cada ação relevante mostrada (abrir um menu, escolher um registro,
+  preencher um campo, clicar num botão, conferir uma mensagem) entra num passo. Ações seguidas na mesma tela
+  podem ficar no mesmo passo. Não pule etapas que o usuário precisa fazer, nem as óbvias para quem gravou.
+- NÃO escreva sobre o pedido ou o desenvolvimento: nada de "o cliente solicitou", "a alteração", "foi criado",
+  "deve ser implementado", "regra de negócio", "critério de aceite", "teste", nomes de tabelas, rotinas
+  internas ou da equipe TID. Se a fonte fala assim ("o cliente pede que o campo seja obrigatório"), traduza
+  para o que o usuário encontra ("O campo Valor Frete é obrigatório: sem ele, o sistema não grava o romaneio.").
+- Explique termos que o usuário pode não conhecer em poucas palavras, sem jargão técnico.
+"""
+
+PADRAO_MANUAL = FOCO_USUARIO + """
+Padrão de manual de uso da TID:
+- "titulo": o procedimento, do ponto de vista do usuário, curto (ex.: "Geração do CIOT pelo sistema",
+  "Como incluir um Romaneio de Entrega").
+- "introducao": 2 a 4 frases dizendo, para o usuário, para que serve o procedimento, quando usá-lo e o que
+  o manual mostra.
 - "caminho": o caminho de menus no sistema, separado por " > " (ex.: Expedição > Controle de Entregas > Movimentos > Romaneio de Entrega).
 - "referencias": identificações citadas nas fontes que ajudam o suporte (ex.: {"rotulo": "Serviço", "valor": "54.214"},
   {"rotulo": "Parâmetro", "valor": "1042"}). Lista vazia se nenhuma fonte citar.
 - "pre_requisitos": o que precisa estar configurado ou cadastrado antes de começar (parâmetros, cadastros,
   permissões, certificado…). Lista vazia se nada for necessário.
-- "passos": o passo a passo, na ordem em que o usuário faz. Cada passo:
+- "passos": o passo a passo do procedimento, na ordem em que o usuário faz. Cada passo:
   * "titulo": a ação, começando por verbo no infinitivo ("Habilitar o parâmetro 1042", "Preencher a aba CIOT");
-  * "texto": 1 a 4 frases em linguagem simples, na segunda pessoa implícita ("Abra o manifesto e vá até a aba Transporte.");
+  * "texto": 1 a 4 frases em linguagem simples, no imperativo ("Abra o manifesto e vá até a aba Transporte.
+    Clique em OK."), dizendo onde clicar, o que informar e o que aparece na tela;
     escreva nomes de telas, abas, campos e botões exatamente como aparecem na tela;
   * "campos": quando o passo pede preenchimento, um item por campo com o que informar (senão, lista vazia);
-  * "figuras": 0 a 2 figuras que mostram o passo;
+  * "figuras": 1 ou 2 figuras que mostram a tela do passo (o usuário se guia pelas imagens); 0 só se nenhuma
+    tela da fonte mostrar o passo;
   * "avisos": cuidados que evitam erro ("atencao"), o que é obrigatório ou bloqueia a operação ("importante")
     e atalhos ou boas práticas ("dica"). Só o que as fontes dizem. Lista vazia se não houver.
 - "resultado": o que o usuário vê quando a operação dá certo (mensagem, situação do registro…).
@@ -29,13 +50,14 @@ Padrão de manual de uso da TID (o leitor é o USUÁRIO FINAL do cliente, não o
 REGRAS_GERAIS = """
 Regras:
 - Escreva em português do Brasil, de forma clara e didática, como um redator técnico escrevendo para
-  o usuário do sistema. Frases curtas, voz ativa, sem jargão de programação.
+  o usuário do sistema. Frases curtas, voz ativa, imperativo, sem jargão de programação.
 - Baseie-se SOMENTE no que foi dito no vídeo e no que aparece nas telas. Não invente campos, regras,
   mensagens ou comportamentos. Quando algo importante para o usuário não estiver claro (o que informar
   num campo, se a regra vale na inclusão e na alteração, permissões, parâmetros, o texto de uma mensagem),
   registre como pergunta em "perguntas", com uma sugestão de resposta provável.
 - Nomes de telas, abas, campos, botões e menus devem ser escritos exatamente como aparecem nas telas.
-- Figuras: associe a cada passo a(s) melhor(es) tela(s). Use de 3 a 8 figuras no total. Em cada figura:
+- Figuras: associe a cada passo a(s) tela(s) em que o usuário faz aquela ação, no momento certo do vídeo
+  (ex.: o menu aberto, o campo preenchido, a mensagem exibida). Em geral uma figura por passo. Em cada figura:
   * "recorte": a região que interessa (normalmente a janela em uso, sem área de trabalho/barra de tarefas);
   * "destaques": 1 a 3 retângulos justos em volta do menu/botão/campo a que o passo se refere.
   As coordenadas são em pixels da tela original. Use a régua desenhada nas imagens da pasta
@@ -48,9 +70,11 @@ Regras:
 def analise_inicial(nome: str, solicitante: str, transcricao: str, telas: list[dict]) -> str:
     lista = "\n".join(f"- telas_grade/{t['arquivo']} (instante {t['tempo']:.1f}s, {t['largura']}x{t['altura']} px)"
                       for t in telas)
-    return f"""Você é redator técnico da TID Software. Um colaborador gravou um vídeo mostrando como usar
-uma funcionalidade do sistema SCI. Sua tarefa é transformar o vídeo num manual de uso passo a passo
-para o usuário final.
+    return f"""Você é redator técnico da TID Software. Um colaborador gravou um vídeo fazendo um procedimento
+no sistema SCI, explicando enquanto navega. Sua tarefa é transformar o vídeo num manual de uso passo a
+passo desse procedimento, para o usuário final que vai fazê-lo no dia a dia.
+A fala do vídeo pode ter hesitações, repetições, erros de transcrição e comentários sobre o pedido do cliente:
+use as telas para confirmar o que foi feito e aproveite da fala só o que ajuda o usuário.
 
 Nome dado ao manual: {nome}
 Responsável informado: {solicitante or "[não informado]"}
@@ -289,9 +313,9 @@ Responda apenas com o JSON completo e atualizado no formato pedido (inclui "resu
 PRIORIDADE_FONTES = """
 VÁRIAS FONTES — REGRA DE PRIORIDADE:
 - O chamado e o documento DEFINEM a funcionalidade: o que ela faz, os campos, as regras e as mensagens.
-- O vídeo COMPLEMENTA: a demonstração, o caminho nas telas e as figuras. Use o vídeo para detalhar e ilustrar
-  os passos; não transforme em regra ou aviso algo que só o vídeo sugere e que a definição não cobre,
-  a não ser que não exista chamado nem documento entre as fontes.
+- O vídeo MOSTRA O PROCEDIMENTO: a ordem dos passos, o caminho nas telas e as figuras seguem o vídeo.
+  Não transforme em regra ou aviso algo que só o vídeo sugere e que a definição não cobre, a não ser que
+  não exista chamado nem documento entre as fontes.
 - CONTRADIÇÃO entre fontes (ex.: o documento diz "só na inclusão" e o vídeo mostra também a alteração):
   NÃO escolha sozinho. Registre em "perguntas", citando as fontes envolvidas no campo "motivo", e use
   como "sugestao" o que diz o chamado/documento.

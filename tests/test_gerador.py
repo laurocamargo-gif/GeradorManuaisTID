@@ -720,3 +720,16 @@ def test_progresso_atualiza_a_tela_so_na_thread_principal(tmp_path, video_sintet
     assert not w._rodando() and threads
     assert all(t is principal for t in threads)
     w.close()
+
+
+def test_prompts_focam_no_procedimento_para_o_usuario_final():
+    from gerador.ia import prompts
+    v = prompts.analise_inicial("Romaneio", "", "[0:01] o cliente pede…", [])
+    assert "FOCO DO MANUAL" in v and "PROCEDIMENTO" in v and "USUÁRIO FINAL" in v
+    assert "o cliente solicitou" in v and "imperativo" in v          # o que evitar e como escrever
+    for pr in (prompts.analise_chamado("x", "", "1", "texto", []),
+               prompts.analise_documento("x", "", "a.docx", "texto", []),
+               prompts.analise_multipla("x", "", [{"rotulo": "Fonte 1", "texto": "t", "define": False}], [])):
+        assert "FOCO DO MANUAL" in pr
+    assert "MOSTRA O PROCEDIMENTO" in prompts.analise_multipla(
+        "x", "", [{"rotulo": "F", "texto": "t", "define": True}], [])
