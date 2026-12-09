@@ -1,0 +1,195 @@
+{
+  "titulo": "Romaneio de Entrega com Valor Frete obrigatório",
+  "modulo": "Expedição",
+  "rotina": "Controle de Entregas > Movimentos > Romaneio de Entrega",
+  "introducao": "O campo Valor Frete do Romaneio de Entrega passou a ser obrigatório. Este manual mostra onde fica o romaneio, como informar o valor do frete e o que fazer quando o sistema não deixa gravar.",
+  "caminho": "Expedição > Controle de Entregas > Movimentos > Romaneio de Entrega",
+  "referencias": [],
+  "divulgacao": {
+    "titulo": "Romaneio de Entrega com Valor Frete obrigatório",
+    "para_que_serve": "Garantir que todo romaneio de entrega seja gravado com o valor do frete informado.",
+    "caminho": "Expedição > Controle de Entregas > Movimentos > Romaneio de Entrega",
+    "como_usar": "Inclua o romaneio normalmente, informe o Valor Frete na aba Principal e clique em OK. Se o campo ficar em branco, o sistema avisa e posiciona o cursor no campo.",
+    "requisitos": ""
+  },
+  "pre_requisitos": [],
+  "passos": [
+    {
+      "titulo": "Abrir o módulo Expedição",
+      "texto": "No menu principal do SCI, clique em Expedição e depois em Controle de Entregas.",
+      "campos": [],
+      "figuras": [
+        {
+          "tela": "tela_00120.png",
+          "legenda": "Menu principal: Expedição > Controle de Entregas.",
+          "recorte": [
+            368,
+            167,
+            1552,
+            858
+          ],
+          "destaques": [
+            [
+              375,
+              567,
+              719,
+              611
+            ],
+            [
+              725,
+              330,
+              1114,
+              371
+            ]
+          ]
+        }
+      ],
+      "avisos": []
+    },
+    {
+      "titulo": "Abrir o Romaneio de Entrega",
+      "texto": "No módulo Expedição, abra o menu Movimentos e clique em Romaneio de Entrega.",
+      "campos": [],
+      "figuras": [
+        {
+          "tela": "tela_00175.png",
+          "legenda": "Menu Movimentos > Romaneio de Entrega.",
+          "recorte": [
+            0,
+            0,
+            960,
+            200
+          ],
+          "destaques": [
+            [
+              167,
+              23,
+              247,
+              42
+            ],
+            [
+              190,
+              46,
+              395,
+              66
+            ]
+          ]
+        }
+      ],
+      "avisos": []
+    },
+    {
+      "titulo": "Incluir o romaneio",
+      "texto": "Na tela Romaneio de Entrega, clique em Incluir para criar um novo romaneio.",
+      "campos": [],
+      "figuras": [
+        {
+          "tela": "tela_00235.png",
+          "legenda": "Tela Romaneio de Entrega com o botão Incluir.",
+          "recorte": [
+            459,
+            208,
+            1461,
+            896
+          ],
+          "destaques": [
+            [
+              1127,
+              724,
+              1229,
+              758
+            ]
+          ]
+        }
+      ],
+      "avisos": []
+    },
+    {
+      "titulo": "Informar o Valor Frete e gravar",
+      "texto": "Monte o conteúdo do romaneio na aba Principal, informe o Valor Frete e clique em OK.",
+      "campos": [
+        {
+          "campo": "Valor Frete",
+          "descricao": "Valor do frete cobrado no romaneio."
+        }
+      ],
+      "figuras": [
+        {
+          "tela": "tela_00360.png",
+          "legenda": "Campo Valor Frete e botão OK na aba Principal.",
+          "recorte": [
+            482,
+            228,
+            1444,
+            880
+          ],
+          "destaques": [
+            [
+              858,
+              744,
+              1073,
+              815
+            ],
+            [
+              1214,
+              825,
+              1321,
+              858
+            ]
+          ]
+        }
+      ],
+      "avisos": [
+        {
+          "tipo": "importante",
+          "titulo": "Campo obrigatório",
+          "texto": "Sem o Valor Frete, o sistema não grava o romaneio e posiciona o cursor no campo."
+        }
+      ]
+    }
+  ],
+  "resultado": "O romaneio é gravado normalmente e volta a aparecer na lista da tela Romaneio de Entrega.",
+  "problemas": [
+    {
+      "problema": "O sistema não grava o romaneio e o cursor vai para o campo Valor Frete.",
+      "solucao": "Informe o Valor Frete na aba Principal (passo 4) e clique em OK novamente."
+    }
+  ],
+  "checklist": [
+    "Conteúdo do romaneio montado",
+    "Valor Frete informado"
+  ],
+  "perguntas": [
+    {
+      "id": "P01",
+      "pergunta": "A obrigatoriedade vale também na alteração de romaneios?",
+      "motivo": "O vídeo mostra apenas a inclusão.",
+      "sugestao": "Sim, vale na inclusão e na alteração."
+    },
+    {
+      "id": "P02",
+      "pergunta": "Romaneios de Cliente Retira também exigem o Valor Frete?",
+      "motivo": "Na lista aparecem romaneios de CLIENTE RETIRA, onde normalmente não há frete.",
+      "sugestao": "Não, romaneios de Cliente Retira continuam sem exigir o frete."
+    },
+    {
+      "id": "P03",
+      "pergunta": "Valor 0,00 é considerado não preenchido?",
+      "motivo": "O campo vem com 0,00 por padrão.",
+      "sugestao": "Sim, 0,00 é tratado como campo vazio."
+    },
+    {
+      "id": "P04",
+      "pergunta": "A obrigatoriedade depende de algum parâmetro?",
+      "motivo": "O pedido é de um cliente específico.",
+      "sugestao": "Sim, de um parâmetro do módulo Expedição, por empresa."
+    },
+    {
+      "id": "P05",
+      "pergunta": "Qual é o texto exato da mensagem exibida?",
+      "motivo": "O vídeo só diz que o sistema aponta para o campo.",
+      "sugestao": "Informe o Valor Frete do romaneio. Campo de preenchimento obrigatório."
+    }
+  ],
+  "decisoes": []
+}
