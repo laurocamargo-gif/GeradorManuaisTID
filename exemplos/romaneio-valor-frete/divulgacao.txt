@@ -1,0 +1,11 @@
+Romaneio de Entrega com Valor Frete obrigatório
+
+Para que serve: Garantir que todo romaneio de entrega seja gravado com o valor do frete informado.
+
+Caminho: Expedição > Controle de Entregas > Movimentos > Romaneio de Entrega
+
+Como usar: Inclua ou altere o romaneio normalmente, informe o Valor Frete na aba Principal e clique em OK. Com o campo vazio ou 0,00, o sistema mostra uma mensagem e posiciona o cursor no campo. Romaneios de Cliente Retira não exigem o frete.
+
+Antes de começar: Parâmetro "Exige Valor Frete no Romaneio de Entrega" ativo na empresa.
+
+Manual completo em anexo.
