@@ -60,8 +60,25 @@ def test_documento_a_partir_da_analise(tmp_path):
     assert an["titulo"] in texto
     assert "1. Antes de começar" in texto and "2. Visão geral" in texto and "3. Passo a passo" in texto
     assert "Problemas comuns e como resolver" in texto and "Checklist" in texto
-    assert "Passo 4  Informar o Valor Frete e gravar" in texto
     celulas = [c.text for t in d.tables for row in t.rows for c in row.cells]
+    faixas = [p.text for p in d.paragraphs if p.style.name == "Heading 2"]
+    assert faixas[3] == " PASSO 4    Informar o Valor Frete e gravar"            # faixa padrão do passo
+    assert "1.\tMonte o conteúdo do romaneio na aba Principal." in texto               # ações numeradas
+    assert "3.\tClique em OK. A janela fecha e o romaneio aparece na lista." in texto
+    # ordem fixa no passo: ações, figura, campos, avisos
+    corpo = [el.tag.split("}")[1] + (":img" if el.findall(".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}drawing") else "")
+             for el in d.element.body.iterchildren()]
+    # depois da faixa do passo 4: ações, figura, tabela de campos e aviso, nesta ordem
+    from docx.text.paragraph import Paragraph
+    els = list(d.element.body.iterchildren())
+    i4 = next(i for i, el in enumerate(els) if el.tag.endswith("}p") and "PASSO 4" in Paragraph(el, d).text)
+    seq = corpo[i4 + 1:]
+    assert seq.index("p:img") < seq.index("tbl")
+    tabs = [Paragraph(el, d) for el in els[i4 + 1:]]
+    textos_tab = [el for el in els[i4 + 1:] if el.tag.endswith("}tbl")]
+    from docx.table import Table
+    assert Table(textos_tab[0], d).rows[0].cells[0].text == "Campo"
+    assert Table(textos_tab[1], d).rows[0].cells[0].text.startswith("IMPORTANTE")
     assert "IMPORTANTE  Campo obrigatório" in "\n".join(celulas)        # aviso em caixa destacada
     assert "Valor Frete" in celulas and "Exige Valor Frete no Romaneio de Entrega" in celulas
     assert "Critérios de aceite" not in texto and "Transcrição" not in texto
@@ -733,3 +750,84 @@ def test_prompts_focam_no_procedimento_para_o_usuario_final():
         assert "FOCO DO MANUAL" in pr
     assert "MOSTRA O PROCEDIMENTO" in prompts.analise_multipla(
         "x", "", [{"rotulo": "F", "texto": "t", "define": True}], [])
+
+
+
+# ---------------------------------------------------------------- conferência das marcações
+def test_marcacoes_imagem_ampliada_e_aplicacao(tmp_path):
+    from PIL import Image
+    from gerador import marcacao
+    from gerador.ia import prompts
+    pasta = tmp_path / "proj"
+    shutil.copytree(FIX / "telas", pasta / "telas")
+    an = json.loads((FIX / "ia" / "analise_final.json").read_text(encoding="utf-8"))
+    figs = marcacao.preparar(an, pasta)
+    assert [f["id"] for f in figs] == ["P01F1", "P02F1", "P03F1", "P04F1"]
+    for f in figs:
+        with Image.open(pasta / f["zoom"]) as im:
+            assert max(im.size) <= marcacao.LADO_ZOOM + 46
+    # recorte pequeno (960x200) é ampliado
+    with Image.open(pasta / "zoom" / "P02F1.png") as im:
+        assert im.width > 960 * 1.4
+    pr = prompts.conferir_marcacoes(figs)
+    assert "zoom/P04F1.png" in pr and "Informe o Valor Frete." in pr and "PIXELS DA TELA ORIGINAL" in pr
+    antes = json.loads(json.dumps(an))
+    resp = {"figuras": [
+        {"id": "P04F1", "recorte": [482, 228, 1444, 880], "destaques": [[860, 750, 1070, 800], [1210, 820, 1325, 860]]},
+        {"id": "P01F1", "recorte": [370, 170, 1550, 860], "destaques": [[-5, -5, 2, 2], "lixo"]},   # inválido: mantém
+        {"id": "P03F1", "recorte": [500, 300, 510, 310], "destaques": [[1127, 724, 1229, 758]]},    # recorte minúsculo: mantém
+        {"id": "X99", "recorte": None, "destaques": []},
+    ]}
+    n = marcacao.aplicar(an, figs, resp)
+    p4 = an["passos"][3]["figuras"][0]
+    assert p4["destaques"] == [[860, 750, 1070, 800], [1210, 820, 1325, 860]]
+    assert an["passos"][0]["figuras"][0]["destaques"] == antes["passos"][0]["figuras"][0]["destaques"]
+    assert an["passos"][2]["figuras"][0]["recorte"] == antes["passos"][2]["figuras"][0]["recorte"]
+    assert n == 2
+
+
+def test_recorte_sempre_contem_os_destaques(tmp_path):
+    from gerador import marcacao
+    pasta = tmp_path / "proj"
+    shutil.copytree(FIX / "telas", pasta / "telas")
+    an = json.loads((FIX / "ia" / "analise_final.json").read_text(encoding="utf-8"))
+    figs = marcacao.preparar(an, pasta)
+    marcacao.aplicar(an, figs, {"figuras": [{"id": "P04F1", "recorte": [600, 300, 1000, 700],
+                                             "destaques": [[1210, 820, 1325, 860]]}]})
+    assert an["passos"][3]["figuras"][0]["recorte"] == [600, 300, 1325, 860]
+
+
+def test_pipeline_confere_marcacoes_antes_do_word(tmp_path, arquivo_chamado, monkeypatch):
+    class IA(IAFalsa):
+        def gerar_json(self, prompt, esquema_, pasta_trabalho, log):
+            self.chamadas.append(prompt)
+            if "figuras" in esquema_["properties"] and len(esquema_["properties"]) == 1:
+                return {"figuras": [{"id": "P01F1", "recorte": [0, 0, 800, 450],
+                                     "destaques": [[100, 120, 300, 160]]}]}
+            an = json.loads((FIX / "ia" / "analise_final.json").read_text(encoding="utf-8"))
+            for p in an["passos"]:                       # as imagens do chamado viram as telas das figuras
+                for f in p["figuras"]:
+                    f["tela"] = "imagem_01.png"
+            return an
+    ia = IA()
+    monkeypatch.setattr(pipeline, "criar_provedor", lambda cfg: ia)
+    cfg = Config(pasta_projetos=str(tmp_path / "proj"))
+    p = Projeto.criar_de_chamado(cfg.pasta_projetos, "Chamado 99999", str(arquivo_chamado), "")
+    Pipeline(p, cfg).executar()
+    p = Projeto.abrir(p.pasta)
+    assert p.proxima_etapa() is None and p.concluida("marcado")
+    assert "imagem ampliada" in ia.chamadas[-1].lower() and (p.pasta / "zoom" / "P01F1.png").exists()
+    an = p.ler_json("ia/analise_final.json")
+    assert an["passos"][0]["figuras"][0]["destaques"] == [[100, 120, 300, 160]]
+    assert p.ler_json("ia/analise_antes_das_marcacoes.json") is not None
+    # "Gerar o Word novamente" não chama a IA de novo
+    n = len(ia.chamadas)
+    p.reabrir_a_partir("documento")
+    Pipeline(p, cfg).executar()
+    assert len(ia.chamadas) == n
+
+
+def test_manual_antigo_sem_etapa_de_marcacoes_continua_concluido(manual_pronto):
+    p, cfg, ia = manual_pronto
+    p.dados["concluidas"].remove("marcado"); p.salvar()
+    assert Projeto.abrir(p.pasta).proxima_etapa() is None

@@ -17,6 +17,10 @@ O manual documenta **o procedimento feito no vídeo**, na ordem em que é feito,
 
 As instruções que garantem esse foco ficam em `FOCO_USUARIO`, em `gerador/ia/prompts.py`.
 
+## Formato padrão de cada passo
+
+Todos os passos seguem a mesma ordem: faixa com o número e o título, ações numeradas (uma por linha, no imperativo), a figura da tela com as marcações, a tabela de campos e os avisos. As figuras usam a mesma escala (os botões ficam do mesmo tamanho em todas), têm moldura e no máximo 10,5 cm de altura, para o passo caber junto na página.
+
 ## Como funciona
 
 | Etapa | O que acontece | Onde roda |
@@ -27,6 +31,7 @@ As instruções que garantem esse foco ficam em `FOCO_USUARIO`, em `gerador/ia/p
 | Análise inicial | O Claude lê a transcrição, olha as telas e monta o manual e as perguntas | Claude Code instalado na máquina |
 | Perguntas respondidas | **O app pergunta na tela** o que o vídeo não deixou claro | você |
 | Análise final | O Claude incorpora as respostas | Claude Code |
+| Marcações conferidas | O Claude revê cada figura numa imagem ampliada, com régua fina, e corrige a posição das caixas de destaque | Claude Code |
 | Documentação gerada | Manual em Word + texto de divulgação | local |
 
 ### Vídeo por arquivo ou por link

@@ -16,7 +16,11 @@
   "passos": [
     {
       "titulo": "Abrir o módulo Expedição",
-      "texto": "No menu principal do SCI, clique em Expedição e depois em Controle de Entregas.",
+      "texto": "",
+      "acoes": [
+        "No menu principal do SCI, clique em Expedição.",
+        "Clique em Controle de Entregas."
+      ],
       "campos": [],
       "figuras": [
         {
@@ -48,7 +52,11 @@
     },
     {
       "titulo": "Abrir o Romaneio de Entrega",
-      "texto": "No módulo Expedição, abra o menu Movimentos e clique em Romaneio de Entrega.",
+      "texto": "",
+      "acoes": [
+        "Abra o menu Movimentos.",
+        "Clique em Romaneio de Entrega."
+      ],
       "campos": [],
       "figuras": [
         {
@@ -80,7 +88,10 @@
     },
     {
       "titulo": "Incluir o romaneio",
-      "texto": "Na tela Romaneio de Entrega, clique em Incluir para criar um novo romaneio.",
+      "texto": "",
+      "acoes": [
+        "Clique em Incluir para criar um novo romaneio."
+      ],
       "campos": [],
       "figuras": [
         {
@@ -106,7 +117,12 @@
     },
     {
       "titulo": "Informar o Valor Frete e gravar",
-      "texto": "Monte o conteúdo do romaneio na aba Principal, informe o Valor Frete e clique em OK.",
+      "texto": "",
+      "acoes": [
+        "Monte o conteúdo do romaneio na aba Principal.",
+        "Informe o Valor Frete.",
+        "Clique em OK. A janela fecha e o romaneio aparece na lista."
+      ],
       "campos": [
         {
           "campo": "Valor Frete",

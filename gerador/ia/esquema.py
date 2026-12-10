@@ -14,7 +14,7 @@ FIGURA = {
         "recorte": {"anyOf": [_RET, {"type": "null"}],
                     "description": "Região a mostrar (ex.: só a janela). null = tela inteira"},
         "destaques": {"type": "array", "items": _RET,
-                      "description": "Regiões a contornar em vermelho (menu, botão, campo citado no passo)"},
+                      "description": "Regiões a contornar em vermelho: o menu, botão ou campo em que o usuário age no passo"},
     },
     "required": ["tela", "legenda", "recorte", "destaques"],
     "additionalProperties": False,
@@ -67,17 +67,20 @@ ANALISE = {
                 "type": "object",
                 "properties": {
                     "titulo": {"type": "string", "description": "Ação do passo, começando por verbo: Preencher a aba CIOT"},
-                    "texto": {"type": "string", "description": "Explicação do passo para o usuário final"},
+                    "texto": {"type": "string",
+                              "description": "Uma frase curta de contexto do passo (onde o usuário está ou para que serve); vazio se as ações bastarem"},
+                    "acoes": {"type": "array", "items": _TXT,
+                              "description": "Ações do usuário, uma por item, no imperativo e na ordem: 'Clique em Incluir.'"},
                     "campos": {
                         "type": "array",
                         "description": "Campos a preencher neste passo (pode ser vazio)",
                         "items": {"type": "object", "properties": {"campo": _TXT, "descricao": _TXT},
                                   "required": ["campo", "descricao"], "additionalProperties": False},
                     },
-                    "figuras": {"type": "array", "items": FIGURA, "description": "0 a 2 figuras do passo"},
+                    "figuras": {"type": "array", "items": FIGURA, "description": "1 figura do passo (2 só se mudar de tela)"},
                     "avisos": {"type": "array", "items": AVISO},
                 },
-                "required": ["titulo", "texto", "campos", "figuras", "avisos"],
+                "required": ["titulo", "texto", "acoes", "campos", "figuras", "avisos"],
                 "additionalProperties": False,
             },
         },
@@ -110,6 +113,30 @@ ANALISE = {
     },
     "required": ["titulo", "modulo", "rotina", "introducao", "caminho", "referencias", "divulgacao",
                  "pre_requisitos", "passos", "resultado", "problemas", "checklist", "perguntas", "decisoes"],
+    "additionalProperties": False,
+}
+
+
+MARCACOES = {
+    "type": "object",
+    "properties": {
+        "figuras": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string", "description": "Identificador da figura, ex.: P03F1"},
+                    "recorte": {"anyOf": [_RET, {"type": "null"}],
+                                "description": "Região a mostrar, em pixels da tela original. null = tela inteira"},
+                    "destaques": {"type": "array", "items": _RET,
+                                  "description": "Retângulos justos, em pixels da tela original"},
+                },
+                "required": ["id", "recorte", "destaques"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["figuras"],
     "additionalProperties": False,
 }
 

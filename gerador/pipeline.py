@@ -5,7 +5,7 @@ Pode ser interrompido a qualquer momento: ao rodar de novo, pula o que já foi c
 from pathlib import Path
 from typing import Callable
 
-from . import chamado, documento, download, fonte_documento, multiplas, transcricao, video
+from . import chamado, documento, download, fonte_documento, marcacao, multiplas, transcricao, video
 from .config import Config
 from .ia import criar_provedor
 from .ia import esquema, prompts
@@ -237,6 +237,26 @@ class Pipeline:
         self.p.gravar_json("ia/analise_final.json", final)
         self.p.concluir("refinado")
 
+    def conferir_marcacoes(self):
+        """Segunda olhada da IA nas figuras, ampliadas, para acertar as caixas de destaque."""
+        an = self.p.ler_json("ia/analise_final.json")
+        figs = marcacao.preparar(an, self.p.pasta)
+        if not figs:
+            self.p.concluir("marcado")
+            return
+        self.ia = criar_provedor(self.cfg)
+        self.aviso(f"Verificando {self.ia.nome}…", None)
+        self.ia.verificar()
+        self.aviso(f"O Claude está conferindo as marcações das {len(figs)} figuras nas telas ampliadas. "
+                   "Isso costuma levar de 1 a 3 minutos…", None)
+        resp = self.ia.gerar_json(prompts.conferir_marcacoes(figs), esquema.MARCACOES, self.p.pasta,
+                                  self.p.pasta / "ia" / "marcacoes.log")
+        self.p.gravar_json("ia/analise_antes_das_marcacoes.json", an)
+        n = marcacao.aplicar(an, figs, resp)
+        self.p.gravar_json("ia/analise_final.json", an)
+        self.p.registrar(f"Marcações conferidas: {n} de {len(figs)} figura(s) ajustada(s)")
+        self.p.concluir("marcado")
+
     def gerar_documento(self):
         self.aviso("Montando o manual em Word…", None)
         an = self.p.ler_json("ia/analise_final.json")
@@ -300,6 +320,7 @@ class Pipeline:
             "telas": self.extrair_telas,
             "analisado": self.analisar,
             "refinado": self.refinar,
+            "marcado": self.conferir_marcacoes,
             "documento": self.gerar_documento,
         }
         while (etapa := self.p.proxima_etapa()) is not None:
