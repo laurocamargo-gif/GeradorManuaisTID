@@ -19,6 +19,7 @@ ETAPAS = [
     ("analisado", "Análise inicial (IA)"),
     ("respondido", "Perguntas respondidas"),
     ("refinado", "Análise final (IA)"),
+    ("marcado", "Marcações das telas conferidas (IA)"),
     ("documento", "Documentação gerada"),
 ]
 CHAVES = [e[0] for e in ETAPAS]
@@ -160,7 +161,11 @@ class Projeto:
         arq = pasta / ARQUIVO
         if not arq.exists():
             raise FileNotFoundError(f"Não há {ARQUIVO} em {pasta}")
-        return cls(pasta, json.loads(arq.read_text(encoding="utf-8")))
+        dados = json.loads(arq.read_text(encoding="utf-8"))
+        concl = dados.get("concluidas", [])
+        if "documento" in concl and "marcado" not in concl:
+            concl.insert(concl.index("documento"), "marcado")   # manuais gerados antes desta etapa existir
+        return cls(pasta, dados)
 
     @staticmethod
     def listar(pasta_base: str) -> list["Projeto"]:

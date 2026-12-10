@@ -19,7 +19,7 @@ MODELOS = {
     "economico": "claude-haiku-5-5",     # Claude Haiku 5.5
     "maxima": "claude-opus-5-5",         # Claude Opus 5.5
 }
-_IMAGEM = re.compile(r"telas_grade/[\w\-. ]+?\.png")
+_IMAGEM = re.compile(r"(?:telas_grade|zoom)/[\w\-. ]+?\.png")
 _LIMITE_IMAGEM = 4_500_000   # bytes por imagem (a API aceita até 5 MB)
 
 
@@ -155,7 +155,9 @@ class ClaudeAPI(ProvedorIA):
                 continue
             dados, tipo = _imagem_base64(arq)
             arquivo = Path(nome).name
-            blocos.append({"type": "text", "text": f"Imagem {nome} (nas figuras, use no campo \"tela\" exatamente: {arquivo})"})
+            dica = (f" (nas figuras, use no campo \"tela\" exatamente: {arquivo})"
+                    if nome.startswith("telas_grade/") else "")
+            blocos.append({"type": "text", "text": f"Imagem {nome}{dica}"})
             blocos.append({"type": "image", "source": {"type": "base64", "media_type": tipo, "data": dados}})
         return blocos
 

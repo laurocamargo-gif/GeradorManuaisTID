@@ -58,6 +58,8 @@ def montar_figura(tela: Path, figura: dict, destino: Path) -> Path:
         if x2 - x1 > 50 and y2 - y1 > 50:
             m = 8
             im = im.crop((max(0, x1 - m), max(0, y1 - m), min(w, x2 + m), min(h, y2 + m)))
+    ImageDraw.Draw(im).rectangle((0, 0, im.width - 1, im.height - 1),
+                                 outline=tuple(int(marca.CINZA[i:i + 2], 16) for i in (0, 2, 4)), width=2)
     im.save(destino)
     return destino
 
@@ -148,7 +150,8 @@ class _Doc:
         p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         r = p.add_run("MANUAL DE USO\n")
         r.bold = True; r.font.size = Pt(8); r.font.color.rgb = _RGB(marca.CINZA)
-        r = p.add_run(titulo)
+        curto = titulo if len(titulo) <= 70 else titulo[:68].rsplit(" ", 1)[0] + "…"   # uma linha só
+        r = p.add_run(curto)
         r.font.size = Pt(8); r.font.color.rgb = _RGB(marca.VERMELHO)
         # linha vermelha sob o cabeçalho
         linha = cab.add_paragraph()
@@ -194,13 +197,22 @@ class _Doc:
                     _simples(p)
                     p.paragraph_format.space_after = Pt(1)
                     r = p.add_run(parte); r.font.size = Pt(9)
+        for k, row in enumerate(t.rows):
+            trPr = row._tr.get_or_add_trPr()
+            trPr.append(OxmlElement("w:cantSplit"))
+            if k == 0:
+                trPr.append(OxmlElement("w:tblHeader"))          # repete o cabeçalho se a tabela quebrar
+            if k < len(t.rows) - 1 and (k == 0 or len(t.rows) <= 4):
+                for c in row.cells:                              # cabeçalho (e tabelas curtas) não ficam sozinhos
+                    for par in c.paragraphs:
+                        par.paragraph_format.keep_with_next = True
         fator = self.largura / sum(larguras)
         larguras = [w * fator for w in larguras]
         for i, w in enumerate(larguras):
             t.columns[i].width = Cm(w)
             for row in t.rows:
                 row.cells[i].width = Cm(w)
-        self.d.add_paragraph()
+        esp = self.d.add_paragraph(); _simples(esp); esp.paragraph_format.space_after = Pt(4)
         return t
 
     def caixa(self, blocos: list[list[tuple[str, dict]]], mono=False, barra: str = marca.VERMELHO,
@@ -227,21 +239,67 @@ class _Doc:
                     r.font.color.rgb = _RGB(fmt["cor"])
         self.d.add_paragraph().paragraph_format.space_after = Pt(0)
 
+    CM_POR_PX = 0.0125          # escala única: os elementos da tela ficam do mesmo tamanho em todas as figuras
+    ALTURA_MAX = 10.5           # cm: figura e passo cabem juntos na página, sem deixar buracos
+
     def figura(self, arq: Path, legenda: str):
         with Image.open(arq) as im:
             w, h = im.size
-        largura = min(self.largura - 1, 17.0 * min(1.0, w / 1100))
-        if h / w * largura > 15:             # não deixar a figura passar de ~15 cm de altura
-            largura = 15 * w / h
+        largura = w * self.CM_POR_PX
+        largura = max(largura, min(8.0, w * self.CM_POR_PX * 2))   # recortes pequenos: até 2x, mínimo ~8 cm
+        largura = min(largura, self.largura - 1)
+        if h / w * largura > self.ALTURA_MAX:
+            largura = self.ALTURA_MAX * w / h
         self.d.add_picture(str(arq), width=Cm(largura))
         p = self.d.paragraphs[-1]
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         _simples(p)                                   # 1,5 aumentaria o espaço em volta da imagem
         p.paragraph_format.keep_with_next = True
+        p.paragraph_format.space_before = Pt(4)
         lp = self.d.add_paragraph()
         lp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        _simples(lp)
+        lp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        lp.paragraph_format.space_after = Pt(8)
         r = lp.add_run(legenda)
         r.italic = True; r.font.size = Pt(8.5); r.font.color.rgb = _RGB(marca.CINZA)
+
+
+    def cabecalho_passo(self, n: int, titulo: str):
+        """Faixa do passo: número em vermelho TID e título, sempre no mesmo formato.
+
+        É um parágrafo sombreado (e não uma tabela) para "manter com o próximo" funcionar no Word e no
+        LibreOffice: a faixa nunca fica sozinha no pé da página."""
+        p = self.d.add_paragraph(style="Heading 2")           # aparece no painel de navegação do Word
+        _simples(p)
+        pf = p.paragraph_format
+        pf.space_before = Pt(10); pf.space_after = Pt(6); pf.keep_with_next = True
+        pPr = p._p.get_or_add_pPr()
+        shd = OxmlElement("w:shd"); shd.set(qn("w:val"), "clear"); shd.set(qn("w:color"), "auto")
+        shd.set(qn("w:fill"), marca.CINZA_FUNDO); pPr.append(shd)
+        bdr = OxmlElement("w:pBdr"); esq = OxmlElement("w:left")
+        for k, v in (("val", "single"), ("sz", "36"), ("space", "4"), ("color", marca.VERMELHO)):
+            esq.set(qn(f"w:{k}"), v)
+        bdr.append(esq); pPr.append(bdr)
+        r = p.add_run(f" PASSO {n} ")
+        r.bold = True; r.font.size = Pt(9.5); r.font.color.rgb = _RGB(marca.BRANCO)
+        rPr = r._r.get_or_add_rPr()
+        sh = OxmlElement("w:shd"); sh.set(qn("w:val"), "clear"); sh.set(qn("w:color"), "auto")
+        sh.set(qn("w:fill"), marca.VERMELHO); rPr.append(sh)
+        r = p.add_run("   " + titulo)
+        r.bold = True; r.font.size = Pt(11.5); r.font.color.rgb = _RGB(marca.TEXTO)
+
+    def acoes(self, itens: list[str], manter_com_proximo: bool):
+        for i, txt in enumerate(itens, 1):
+            p = self.d.add_paragraph()
+            _simples(p)
+            pf = p.paragraph_format
+            pf.left_indent = Cm(0.9); pf.first_line_indent = Cm(-0.6)
+            pf.space_after = Pt(3)
+            pf.keep_with_next = manter_com_proximo or i < len(itens)
+            r = p.add_run(f"{i}.\t"); r.bold = True; r.font.color.rgb = _RGB(marca.VERMELHO)
+            pf.tab_stops.add_tab_stop(Cm(0.9))
+            p.add_run(txt)
 
 
 # ---------------------------------------------------------------- documento
@@ -340,15 +398,15 @@ def gerar(an: dict, pasta_telas: Path, pasta_figuras: Path, info_video: dict, de
     secao("Passo a passo")
     nfig = 0
     for i, passo in enumerate(passos, 1):
-        h = d.add_heading(level=2)
-        r = h.add_run(f"Passo {i}  "); r.font.color.rgb = _RGB(marca.VERMELHO)
-        r = h.add_run(passo["titulo"]); r.font.color.rgb = _RGB(marca.TEXTO)
+        # Ordem fixa em todos os passos: faixa, contexto, ações numeradas, figura, campos, avisos.
+        doc.cabecalho_passo(i, passo["titulo"])
+        tem_fig = bool(passo.get("figuras"))
+        acoes = [a for a in passo.get("acoes") or [] if str(a).strip()]
         if passo.get("texto"):
             tp = d.add_paragraph(passo["texto"])
-            tp.paragraph_format.keep_with_next = bool(passo.get("figuras") or passo.get("campos"))
-        if passo.get("campos"):
-            doc.tabela(["Campo", "O que informar"], [[c["campo"], c["descricao"]] for c in passo["campos"]],
-                       [5, 12])
+            tp.paragraph_format.keep_with_next = True
+            tp.paragraph_format.space_after = Pt(4)
+        doc.acoes(acoes, tem_fig)
         for fig in passo.get("figuras") or []:
             if not fig:
                 continue
@@ -360,11 +418,15 @@ def gerar(an: dict, pasta_telas: Path, pasta_figuras: Path, info_video: dict, de
             nfig += 1
             arq = montar_figura(tela, fig, pasta_figuras / f"figura_{nfig:02d}.png")
             doc.figura(arq, f"Figura {nfig} – {fig.get('legenda', '')}")
+        if passo.get("campos"):
+            doc.tabela(["Campo", "O que informar"], [[c["campo"], c["descricao"]] for c in passo["campos"]],
+                       [5, 12])
         for av in passo.get("avisos") or []:
             rot, barra, fundo = AVISOS.get(av.get("tipo"), AVISOS["atencao"])
             titulo = av.get("titulo") or rot.capitalize()
             doc.caixa([[(f"{rot}  ", {"negrito": True, "cor": barra}), (titulo, {"negrito": True})],
                        [(av.get("texto", ""), {})]], barra=barra, fundo=fundo)
+        fim = d.add_paragraph(); _simples(fim); fim.paragraph_format.space_after = Pt(10)   # respiro entre passos
 
     # ---- resultado
     if an.get("resultado"):

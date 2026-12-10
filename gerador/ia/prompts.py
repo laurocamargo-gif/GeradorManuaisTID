@@ -9,8 +9,11 @@ FOCO DO MANUAL (regra mais importante):
 - Fale com o usuário, no imperativo e na segunda pessoa implícita: "Clique em Incluir", "Informe o Valor Frete",
   "Confira a mensagem". Descreva o que ele vê na tela e o que deve fazer, não como o sistema foi programado.
 - Siga a ordem real do procedimento: cada ação relevante mostrada (abrir um menu, escolher um registro,
-  preencher um campo, clicar num botão, conferir uma mensagem) entra num passo. Ações seguidas na mesma tela
-  podem ficar no mesmo passo. Não pule etapas que o usuário precisa fazer, nem as óbvias para quem gravou.
+  preencher um campo, clicar num botão, conferir uma mensagem) entra como uma ação numerada de um passo.
+  Agrupe num passo as ações feitas na mesma tela. Não pule etapas que o usuário precisa fazer, nem as óbvias
+  para quem gravou.
+- PADRÃO: todos os passos seguem a mesma forma (título com verbo, ações numeradas, uma figura, campos e
+  avisos quando houver). Explicações longas não vão nas ações: vão em "avisos" (dica/atenção) ou na introdução.
 - NÃO escreva sobre o pedido ou o desenvolvimento: nada de "o cliente solicitou", "a alteração", "foi criado",
   "deve ser implementado", "regra de negócio", "critério de aceite", "teste", nomes de tabelas, rotinas
   internas ou da equipe TID. Se a fonte fala assim ("o cliente pede que o campo seja obrigatório"), traduza
@@ -31,12 +34,17 @@ Padrão de manual de uso da TID:
   permissões, certificado…). Lista vazia se nada for necessário.
 - "passos": o passo a passo do procedimento, na ordem em que o usuário faz. Cada passo:
   * "titulo": a ação, começando por verbo no infinitivo ("Habilitar o parâmetro 1042", "Preencher a aba CIOT");
-  * "texto": 1 a 4 frases em linguagem simples, no imperativo ("Abra o manifesto e vá até a aba Transporte.
-    Clique em OK."), dizendo onde clicar, o que informar e o que aparece na tela;
-    escreva nomes de telas, abas, campos e botões exatamente como aparecem na tela;
+  * "texto": no máximo UMA frase curta de contexto (onde o usuário está ou para que serve o passo);
+    deixe vazio se as ações bastarem. Nunca repita aqui as ações;
+  * "acoes": as ações do usuário, UMA por item, no imperativo, na ordem em que são feitas
+    ("Clique em Incluir.", "Informe o Valor Frete.", "Clique em OK."). De 1 a 5 ações por passo; se passar
+    disso, divida em dois passos. Cada ação cabe numa linha e diz onde clicar ou o que informar; o que o
+    sistema mostra depois pode vir na mesma ação ("Clique em OK. A janela fecha e o romaneio aparece na lista.").
+    Escreva nomes de telas, abas, campos e botões exatamente como aparecem na tela;
   * "campos": quando o passo pede preenchimento, um item por campo com o que informar (senão, lista vazia);
-  * "figuras": 1 ou 2 figuras que mostram a tela do passo (o usuário se guia pelas imagens); 0 só se nenhuma
-    tela da fonte mostrar o passo;
+  * "figuras": 1 figura com a tela em que as ações do passo acontecem (o usuário se guia pelas imagens);
+    2 só se o passo mudar de tela; 0 só se nenhuma tela da fonte mostrar o passo. Não repita a mesma tela
+    em passos seguidos;
   * "avisos": cuidados que evitam erro ("atencao"), o que é obrigatório ou bloqueia a operação ("importante")
     e atalhos ou boas práticas ("dica"). Só o que as fontes dizem. Lista vazia se não houver.
 - "resultado": o que o usuário vê quando a operação dá certo (mensagem, situação do registro…).
@@ -56,10 +64,15 @@ Regras:
   num campo, se a regra vale na inclusão e na alteração, permissões, parâmetros, o texto de uma mensagem),
   registre como pergunta em "perguntas", com uma sugestão de resposta provável.
 - Nomes de telas, abas, campos, botões e menus devem ser escritos exatamente como aparecem nas telas.
-- Figuras: associe a cada passo a(s) tela(s) em que o usuário faz aquela ação, no momento certo do vídeo
-  (ex.: o menu aberto, o campo preenchido, a mensagem exibida). Em geral uma figura por passo. Em cada figura:
-  * "recorte": a região que interessa (normalmente a janela em uso, sem área de trabalho/barra de tarefas);
-  * "destaques": 1 a 3 retângulos justos em volta do menu/botão/campo a que o passo se refere.
+- Figuras: associe a cada passo a tela em que o usuário faz aquelas ações, no momento certo do vídeo
+  (ex.: o menu aberto, o campo preenchido, a mensagem exibida). Evite telas de transição: janelas carregando,
+  telas de abertura de outros programas, menus fechando, imagem borrada. Em cada figura:
+  * "recorte": SEMPRE a janela em uso (ou a parte dela onde estão as ações), sem área de trabalho, barra de
+    tarefas nem outras janelas; tela inteira (null) só quando o próprio sistema ocupa a tela toda e o passo
+    precisa dela toda;
+  * "destaques": 1 a 3 retângulos JUSTOS em volta do menu, botão ou campo em que o usuário age, na mesma
+    ordem das ações. Não destaque áreas vazias nem textos explicativos. As marcações serão conferidas depois
+    numa imagem ampliada, mas acerte o elemento certo agora.
   As coordenadas são em pixels da tela original. Use a régua desenhada nas imagens da pasta
   telas_grade (linhas vermelhas = x, linhas azuis = y, a cada 100 px) para medir.
   * "legenda": uma frase curta dizendo o que a figura mostra (ex.: "Campos de CEP na aba Transporte.").
@@ -386,4 +399,48 @@ Telas e imagens de todas as fontes. Abra TODAS com a ferramenta Read antes de re
 {PADRAO_MANUAL}
 {_regras_multiplas(tem_definicao)}
 "decisoes": registre o que o chamado mostra como combinado com o cliente e afeta o uso (se houver).
+Responda apenas com o JSON no formato pedido."""
+
+
+# ------------------------------------------------------------------ conferência das marcações
+def conferir_marcacoes(figuras: list[dict]) -> str:
+    """Segunda olhada nas figuras, em imagens ampliadas, para acertar recorte e destaques."""
+    blocos = []
+    for f in figuras:
+        acoes = "\n".join(f"    {i}. {a}" for i, a in enumerate(f["acoes"], 1)) or "    (sem ações)"
+        blocos.append(
+            f"- Figura {f['id']} (passo {f['passo']}: {f['titulo']})\n"
+            f"  Legenda: {f['legenda']}\n"
+            f"  Ações do passo:\n{acoes}\n"
+            f"  Tela original: {f['largura']}x{f['altura']} px\n"
+            f"  Recorte atual: {json.dumps(f['recorte'])}\n"
+            f"  Destaques atuais: {json.dumps(f['destaques'])}\n"
+            f"  Imagem ampliada: {f['zoom']}")
+    lista = "\n".join(f"- {f['zoom']}" for f in figuras)
+    return f"""Você é revisor de manuais da TID Software. As figuras de um manual de uso precisam ter as marcações
+(retângulos vermelhos) EXATAMENTE em volta do elemento da tela em que o usuário age em cada passo.
+A primeira análise marcou as figuras olhando a tela inteira, reduzida, e algumas caixas ficaram deslocadas,
+grandes demais ou em volta do elemento errado.
+
+Para cada figura abaixo há uma imagem AMPLIADA da região do recorte. Nela:
+- a régua cinza traz as coordenadas em PIXELS DA TELA ORIGINAL (números nas bordas de cima e da esquerda);
+- os retângulos LARANJA tracejados, numerados, são os destaques atuais.
+
+Sua tarefa, figura por figura:
+1. Leia as ações do passo e localize na imagem ampliada cada botão, menu, campo, aba ou item de lista citado.
+2. Devolva "destaques" com um retângulo JUSTO em volta de cada um desses elementos (margem de 2 a 6 px),
+   na ordem das ações, no máximo 3. Meça pelas linhas da régua; não copie os atuais sem conferir.
+3. Remova destaques que estejam em área vazia, em texto explicativo ou em elemento que as ações não citam.
+4. "recorte": mantenha o atual, ou aperte-o para mostrar só a janela em uso (sem área de trabalho, barra de
+   tarefas ou outras janelas), mantendo dentro dele todos os destaques. Use null só se o atual for null e a
+   tela inteira for necessária.
+5. Todas as coordenadas em pixels da TELA ORIGINAL, como [x1, y1, x2, y2].
+6. Devolva todas as figuras, com o mesmo "id".
+
+Figuras:
+{chr(10).join(blocos)}
+
+Imagens ampliadas. Abra TODAS com a ferramenta Read antes de responder:
+{lista}
+
 Responda apenas com o JSON no formato pedido."""
