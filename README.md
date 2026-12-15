@@ -31,7 +31,7 @@ Todos os passos seguem a mesma ordem: faixa com o número e o título, ações n
 | Análise inicial | O Claude lê a transcrição, olha as telas e monta o manual e as perguntas | Claude Code instalado na máquina |
 | Perguntas respondidas | **O app pergunta na tela** o que o vídeo não deixou claro | você |
 | Análise final | O Claude incorpora as respostas | Claude Code |
-| Marcações conferidas | O Claude revê cada figura numa imagem ampliada, com régua fina, e corrige a posição das caixas de destaque | Claude Code |
+| Marcações conferidas | O Claude revê cada figura numa imagem ampliada, com régua fina, e compara com as telas vizinhas do vídeo: corrige a posição das caixas e troca a tela quando a janela do passo ainda não abriu ou já fechou. Um teste local aponta caixas em área sem nenhum elemento, e essas figuras passam por uma segunda conferência | Claude Code + local |
 | Documentação gerada | Manual em Word + texto de divulgação | local |
 
 ### Vídeo por arquivo ou por link

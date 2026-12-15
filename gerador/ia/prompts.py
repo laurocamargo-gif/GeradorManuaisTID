@@ -73,6 +73,9 @@ Regras:
   * "destaques": 1 a 3 retângulos JUSTOS em volta do menu, botão ou campo em que o usuário age, na mesma
     ordem das ações. Não destaque áreas vazias nem textos explicativos. As marcações serão conferidas depois
     numa imagem ampliada, mas acerte o elemento certo agora.
+  * a tela escolhida precisa MOSTRAR cada elemento destacado: se a ação é numa janela que abre por cima
+    (seleção, lista, mensagem), use uma tela em que essa janela já está aberta; se o passo mostra a tela
+    depois que ela fecha, use uma tela sem ela. Nunca meça as caixas numa tela e indique outra.
   As coordenadas são em pixels da tela original. Use a régua desenhada nas imagens da pasta
   telas_grade (linhas vermelhas = x, linhas azuis = y, a cada 100 px) para medir.
   * "legenda": uma frase curta dizendo o que a figura mostra (ex.: "Campos de CEP na aba Transporte.").
@@ -403,44 +406,73 @@ Responda apenas com o JSON no formato pedido."""
 
 
 # ------------------------------------------------------------------ conferência das marcações
-def conferir_marcacoes(figuras: list[dict]) -> str:
-    """Segunda olhada nas figuras, em imagens ampliadas, para acertar recorte e destaques."""
+def conferir_marcacoes(figuras: list[dict], pendencias: dict[str, list[str]] | None = None) -> str:
+    """Olhada nas figuras, em imagens ampliadas, para acertar a tela, o recorte e os destaques.
+    Com `pendencias`, é a segunda conferência: só as figuras com problema, cada uma com o que foi apontado."""
     blocos = []
     for f in figuras:
         acoes = "\n".join(f"    {i}. {a}" for i, a in enumerate(f["acoes"], 1)) or "    (sem ações)"
+        viz = ""
+        if f.get("folha_vizinhas"):
+            viz = (f"\n  Telas vizinhas (pode trocar por uma delas): {', '.join(f['vizinhas'])}\n"
+                   f"  Folha com a tela atual e as vizinhas: {f['folha_vizinhas']}")
+        atencao = ""
+        if pendencias and pendencias.get(f["id"]):
+            atencao = "\n  ATENÇÃO, o teste automático apontou:\n" + "\n".join(
+                f"    - {m}" for m in pendencias[f["id"]])
         blocos.append(
             f"- Figura {f['id']} (passo {f['passo']}: {f['titulo']})\n"
             f"  Legenda: {f['legenda']}\n"
             f"  Ações do passo:\n{acoes}\n"
-            f"  Tela original: {f['largura']}x{f['altura']} px\n"
+            f"  Tela atual: {f.get('tela', '')} ({f['largura']}x{f['altura']} px)\n"
             f"  Recorte atual: {json.dumps(f['recorte'])}\n"
             f"  Destaques atuais: {json.dumps(f['destaques'])}\n"
-            f"  Imagem ampliada: {f['zoom']}")
-    lista = "\n".join(f"- {f['zoom']}" for f in figuras)
+            f"  Imagem ampliada: {f['zoom']}{viz}{atencao}")
+    lista = "\n".join(f"- {f['zoom']}" + (f"\n- {f['folha_vizinhas']}" if f.get("folha_vizinhas") else "")
+                      for f in figuras)
+    segunda = ""
+    if pendencias:
+        segunda = """
+ESTA É A SEGUNDA CONFERÊNCIA: só voltaram as figuras em que o teste automático achou problema. Para cada uma,
+resolva o que foi apontado. Se a tela foi trocada, meça de novo as caixas na imagem ampliada da tela nova.
+"""
     return f"""Você é revisor de manuais da TID Software. As figuras de um manual de uso precisam ter as marcações
 (retângulos vermelhos) EXATAMENTE em volta do elemento da tela em que o usuário age em cada passo.
 A primeira análise marcou as figuras olhando a tela inteira, reduzida, e algumas caixas ficaram deslocadas,
 grandes demais ou em volta do elemento errado.
 
-Para cada figura abaixo há uma imagem AMPLIADA da região do recorte. Nela:
+O ERRO MAIS COMUM é a figura usar a tela de um instante vizinho do vídeo: a janela citada no passo (ex.: uma
+janela de seleção, uma lista, uma mensagem) ainda não abriu ou já fechou, ou outra janela está por cima. Aí as
+caixas ficam sobre área vazia ou sobre outro elemento, mesmo com as coordenadas "certas".
+{segunda}
+Para cada figura há uma imagem AMPLIADA da região do recorte. Nela:
 - a régua cinza traz as coordenadas em PIXELS DA TELA ORIGINAL (números nas bordas de cima e da esquerda);
 - os retângulos LARANJA tracejados, numerados, são os destaques atuais.
+Figuras de vídeo têm também uma FOLHA DE TELAS VIZINHAS: a mesma região na tela atual (contorno vermelho,
+"ATUAL") e nas telas capturadas logo antes e logo depois, com os mesmos destaques desenhados.
 
 Sua tarefa, figura por figura:
-1. Leia as ações do passo e localize na imagem ampliada cada botão, menu, campo, aba ou item de lista citado.
-2. Devolva "destaques" com um retângulo JUSTO em volta de cada um desses elementos (margem de 2 a 6 px),
-   na ordem das ações, no máximo 3. Meça pelas linhas da régua; não copie os atuais sem conferir.
-3. Remova destaques que estejam em área vazia, em texto explicativo ou em elemento que as ações não citam.
-4. "recorte": mantenha o atual, ou aperte-o para mostrar só a janela em uso (sem área de trabalho, barra de
+1. Leia as ações do passo e a legenda. Confira na imagem ampliada se a tela atual mostra o que o passo
+   descreve: a janela citada aberta e cada elemento citado VISÍVEL, sem nada por cima.
+2. Se não mostrar, procure na folha de vizinhas a tela em que aparece e devolva em "tela" o nome dela
+   (exatamente como na lista de vizinhas). Prefira a tela em que o elemento aparece pronto para a ação
+   (antes do clique) ou, se o passo pede o resultado, a tela com o resultado. Se a tela atual está certa,
+   devolva o nome dela.
+3. Devolva "destaques" com um retângulo JUSTO em volta de cada elemento citado (margem de 2 a 6 px), na ordem
+   das ações, no máximo 3, medidos NA TELA QUE VOCÊ DEVOLVEU em "tela". As vizinhas costumam ter as janelas
+   no mesmo lugar; se a janela mudou de lugar, meça pela régua da imagem ampliada e pela posição relativa.
+   Meça pelas linhas da régua; não copie os atuais sem conferir.
+4. Remova destaques que estejam em área vazia, em texto explicativo ou em elemento que as ações não citam.
+5. "recorte": mantenha o atual, ou aperte-o para mostrar só a janela em uso (sem área de trabalho, barra de
    tarefas ou outras janelas), mantendo dentro dele todos os destaques. Use null só se o atual for null e a
    tela inteira for necessária.
-5. Todas as coordenadas em pixels da TELA ORIGINAL, como [x1, y1, x2, y2].
-6. Devolva todas as figuras, com o mesmo "id".
+6. Todas as coordenadas em pixels da TELA ORIGINAL, como [x1, y1, x2, y2].
+7. Devolva todas as figuras, com o mesmo "id".
 
 Figuras:
 {chr(10).join(blocos)}
 
-Imagens ampliadas. Abra TODAS com a ferramenta Read antes de responder:
+Imagens. Abra TODAS com a ferramenta Read antes de responder:
 {lista}
 
 Responda apenas com o JSON no formato pedido."""

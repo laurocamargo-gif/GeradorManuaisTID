@@ -253,8 +253,25 @@ class Pipeline:
                                   self.p.pasta / "ia" / "marcacoes.log")
         self.p.gravar_json("ia/analise_antes_das_marcacoes.json", an)
         n = marcacao.aplicar(an, figs, resp)
-        self.p.gravar_json("ia/analise_final.json", an)
         self.p.registrar(f"Marcações conferidas: {n} de {len(figs)} figura(s) ajustada(s)")
+
+        # Teste local: tela trocada ou caixa em área lisa voltam para uma segunda conferência.
+        pend = marcacao.pendencias(an, self.p.pasta, figs)
+        if pend:
+            self._checar()
+            self.aviso(f"O Claude está conferindo de novo {len(pend)} figura(s) com marcação suspeita…", None)
+            figs2 = marcacao.preparar(an, self.p.pasta, set(pend))
+            resp2 = self.ia.gerar_json(prompts.conferir_marcacoes(figs2, pend), esquema.MARCACOES, self.p.pasta,
+                                       self.p.pasta / "ia" / "marcacoes_2.log")
+            n2 = marcacao.aplicar(an, figs2, resp2)
+            self.p.registrar(f"Segunda conferência: {n2} de {len(figs2)} figura(s) ajustada(s)")
+            for f in figs2:   # o que ainda parece fora do lugar fica no histórico para o usuário conferir
+                fig = an["passos"][f["passo"] - 1]["figuras"][int(f["id"].split("F")[1]) - 1]
+                tela = documento.localizar_tela(self.p.pasta / "telas", fig.get("tela"))
+                for i in (marcacao.caixas_vazias(tela, fig.get("destaques") or []) if tela else []):
+                    self.p.registrar(f"Aviso: confira a figura do passo {f['passo']}: o destaque {i} parece "
+                                     "estar fora do lugar")
+        self.p.gravar_json("ia/analise_final.json", an)
         self.p.concluir("marcado")
 
     def gerar_documento(self):
