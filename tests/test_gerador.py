@@ -797,6 +797,55 @@ def test_recorte_sempre_contem_os_destaques(tmp_path):
     assert an["passos"][3]["figuras"][0]["recorte"] == [600, 300, 1325, 860]
 
 
+def test_marcacoes_mostram_telas_vizinhas_e_aceitam_troca(tmp_path):
+    from gerador import marcacao
+    from gerador.ia import prompts
+    pasta = tmp_path / "proj"
+    shutil.copytree(FIX / "telas", pasta / "telas")
+    (pasta / "telas" / "imagem_01.png").write_bytes((FIX / "telas" / "tela_00120.png").read_bytes())
+    assert marcacao.vizinhas(pasta / "telas", "tela_00235.png") == ["tela_00120.png", "tela_00175.png",
+                                                                      "tela_00360.png"]
+    assert marcacao.vizinhas(pasta / "telas", "imagem_01.png") == []      # imagem de chamado: sem vizinhas
+    an = json.loads((FIX / "ia" / "analise_final.json").read_text(encoding="utf-8"))
+    figs = marcacao.preparar(an, pasta)
+    f3 = next(f for f in figs if f["id"] == "P03F1")
+    assert f3["tela"] == "tela_00235.png" and (pasta / f3["folha_vizinhas"]).exists()
+    pr = prompts.conferir_marcacoes(figs)
+    assert "zoom/P03F1_vizinhas.png" in pr and "tela_00360.png" in pr and "ERRO MAIS COMUM" in pr
+    resp = {"figuras": [
+        {"id": "P03F1", "tela": "telas_grade/tela_00360.png", "recorte": [459, 208, 1461, 896],
+         "destaques": [[1214, 825, 1321, 858]]},
+        {"id": "P04F1", "tela": "tela_99999.png", "recorte": [482, 228, 1444, 880],      # fora das vizinhas
+         "destaques": [[858, 744, 1073, 815]]},
+    ]}
+    marcacao.aplicar(an, figs, resp)
+    assert an["passos"][2]["figuras"][0]["tela"] == "tela_00360.png"
+    assert an["passos"][3]["figuras"][0]["tela"] == "tela_00360.png"
+    pend = marcacao.pendencias(an, pasta, figs)
+    assert "P03F1" in pend and "trocada" in pend["P03F1"][0]
+    assert "P04F1" not in pend
+    # segunda conferência: só as figuras pendentes, com o motivo no prompt
+    figs2 = marcacao.preparar(an, pasta, set(pend))
+    assert [f["id"] for f in figs2] == ["P03F1"]
+    pr2 = prompts.conferir_marcacoes(figs2, pend)
+    assert "SEGUNDA CONFERÊNCIA" in pr2 and "trocada" in pr2
+
+
+def test_caixa_em_area_lisa_e_apontada(tmp_path):
+    from PIL import Image, ImageDraw
+    from gerador import marcacao
+    im = Image.new("RGB", (800, 600), (240, 240, 240))
+    d = ImageDraw.Draw(im)
+    d.rectangle((100, 100, 300, 130), fill="white", outline=(120, 120, 120))       # campo vazio
+    d.rectangle((400, 100, 520, 140), fill=(225, 225, 225), outline=(90, 90, 90))  # botão com texto
+    d.text((430, 112), "Seleciona", fill="black")
+    d.line((650, 0, 650, 600), fill=(90, 90, 90))                                   # grade de lista vazia
+    tela = tmp_path / "t.png"
+    im.save(tela)
+    caixas = [[100, 100, 300, 130], [400, 100, 520, 140], [100, 300, 300, 360], [600, 300, 700, 360]]
+    assert marcacao.caixas_vazias(tela, caixas) == [3, 4]
+
+
 def test_pipeline_confere_marcacoes_antes_do_word(tmp_path, arquivo_chamado, monkeypatch):
     class IA(IAFalsa):
         def gerar_json(self, prompt, esquema_, pasta_trabalho, log):
